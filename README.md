@@ -72,4 +72,4 @@ gradle testDebugUnitTest assembleRelease
 ## 隐私与开源
 
 - **纯净无广，零追踪**：所有课表、作息、伴学清单、API Key 与好友课表数据均**仅保存在用户本地设备**，无需注册登录。
-- **MIT 开源协议**：本项目基于 [MIT License](LICENSE) 开源，欢迎自由 Fork、二次创作、提交 Issue 或 PR！
+- **GPL-3.0 开源协议**：本项目基于 [GNU General Public License v3.0](LICENSE) 开源，欢迎自由 Fork、二次创作、提交 Issue 或 PR（基于本项目的衍生修改版本需同样遵守 GPL-3.0 保持开源）。
