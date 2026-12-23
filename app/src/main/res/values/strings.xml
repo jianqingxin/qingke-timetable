@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">轻刻课表</string>
+    <string name="widget_name">轻刻 · 今日课表</string>
+    <string name="widget_description">快速查看今日课程、教室与调休提示</string>
+    <string name="widget_next_name">轻刻 · 下节课</string>
+    <string name="widget_next_description">桌面精致小方卡，一眼看下节课教室、时间与备忘</string>
+</resources>

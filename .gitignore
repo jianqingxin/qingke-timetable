@@ -1,0 +1,21 @@
+# Gradle & Android build artifacts
+.gradle/
+.kotlin/
+build/
+app/build/
+captures/
+.externalNativeBuild/
+.cxx/
+
+# Local environment & signing
+local.properties
+*.jks
+*.keystore
+*.apk
+*.aab
+
+# IDE files
+.idea/
+*.iml
+.DS_Store
+Thumbs.db

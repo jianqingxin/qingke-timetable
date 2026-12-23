@@ -1,0 +1,13 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="18dp"
+    android:height="18dp"
+    android:viewportWidth="18"
+    android:viewportHeight="18">
+    <!-- Luminous minimal orb replacing the default navigation arrow on Live Updates progress bar -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M9,1.5A7.5,7.5 0,1 1,9 16.5A7.5,7.5 0,1 1,9 1.5Z" />
+    <path
+        android:fillColor="#5E6AD2"
+        android:pathData="M9,4.2A4.8,4.8 0,1 1,9 13.8A4.8,4.8 0,1 1,9 4.2Z" />
+</vector>
