@@ -23,7 +23,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Bedtime
 import androidx.compose.material.icons.rounded.CheckCircle
-import androidx.compose.material.icons.rounded.EventNote
 import androidx.compose.material.icons.rounded.Group
 import androidx.compose.material.icons.rounded.LocationOn
 import androidx.compose.material.icons.rounded.Person
@@ -49,10 +48,9 @@ import com.qingke.timetable.domain.PeriodCluster
 import com.qingke.timetable.domain.ResolvedCourseBlock
 import com.qingke.timetable.domain.TimetableEngine
 import com.qingke.timetable.ui.TimetableUiState
-import com.qingke.timetable.ui.components.GlassFolderCard
 import com.qingke.timetable.ui.components.LiquidGlassSurface
 import com.qingke.timetable.ui.components.LuminousOrbProgressLine
-import com.qingke.timetable.ui.components.PrecisionMilestoneRuler
+import com.qingke.timetable.ui.components.PrecisionSemesterRuler
 import com.qingke.timetable.ui.theme.CoursePalette
 import com.qingke.timetable.ui.theme.LocalQingKeColors
 import java.time.Duration
@@ -133,6 +131,7 @@ fun TodayScreen(
         startMonday.plusWeeks(semester.totalWeeks.toLong()).minusDays(1)
     }
     val totalDays = remember(semester.totalWeeks) { (semester.totalWeeks * 7).coerceAtLeast(1) }
+    val midDate = remember(startMonday, totalDays) { startMonday.plusDays((totalDays / 2).toLong()) }
     val elapsedDays = remember(startMonday, today, totalDays) {
         ChronoUnit.DAYS.between(startMonday, today).toInt().coerceIn(0, totalDays)
     }
@@ -140,22 +139,6 @@ fun TodayScreen(
         ChronoUnit.DAYS.between(today, semesterEndDate).toInt().coerceAtLeast(0)
     }
     val semesterProgress = (elapsedDays.toFloat() / totalDays.toFloat()).coerceIn(0f, 1f)
-
-    // Milestone dots for the RonDesignLab precision ruler (semester start, exams, today, end)
-    val rulerMilestones = remember(startMonday, totalDays, semesterProgress, uiState.tasks) {
-        buildList {
-            add(0.03f to Color(0xFFF59E0B)) // Start
-            uiState.tasks.filter { !it.isDone && it.category == TaskCategory.EXAM.name }.take(3).forEach { exam ->
-                val due = runCatching { LocalDate.parse(exam.dueDateIso, TimetableEngine.ISO_DATE) }.getOrNull()
-                if (due != null) {
-                    val d = ChronoUnit.DAYS.between(startMonday, due).toFloat() / totalDays.toFloat()
-                    if (d in 0.05f..0.96f) add(d to Color(0xFFEF4444))
-                }
-            }
-            add(semesterProgress.coerceIn(0.05f, 0.95f) to Color(0xFF34D399)) // Current
-            add(0.97f to Color(0xFF38BDF8)) // Finish
-        }
-    }
 
     val pendingTaskCount = remember(uiState.tasks) { uiState.tasks.count { !it.isDone } }
     val nearestExamDays = remember(uiState.tasks, today) {
@@ -294,45 +277,76 @@ fun TodayScreen(
             }
         }
 
-        // 2. Signature RonDesignLab Frosted Glass Folder #1: Semester Key-Date Milestone Ruler
+        // 2. Unified Frosted Glass Live Hero Card (Course's own Morandi accent + solid-to-dotted orb line)
         item {
-            GlassFolderCard(
-                tabTitle = "关键进度",
-                tabSubtitle = if (remainingDays > 0) "距结课放假还有 $remainingDays 天" else "本学期已圆满结课",
-                accentGlow = Color(0xFF34D399),
-                richTintedStyle = false
-            ) {
-                PrecisionMilestoneRuler(
-                    progress = semesterProgress,
-                    currentLabel = "第${uiState.currentWeek}周",
-                    leftAnchor = "${startMonday.format(FULL_DATE_CN)} 开学",
-                    centerAnchor = "${today.format(FULL_DATE_CN)} 今日",
-                    rightAnchor = "${semesterEndDate.format(FULL_DATE_CN)} 结课",
-                    milestones = rulerMilestones
-                )
-            }
-        }
-
-        // 3. Signature RonDesignLab Frosted Emerald Glass Folder #2: Stacked Peeking Tabs + Live Course Hero
-        item {
-            val peekingLabels = remember(activeBlocks, nextOrOngoing) {
-                val upcomingNames = activeBlocks
-                    .map { it.course.name.take(4) }
-                    .distinct()
-                    .take(3)
-                if (upcomingNames.isNotEmpty()) upcomingNames else listOf("课表", "便签", "伴学")
-            }
-
-            TodayEmeraldFolderHero(
+            TodayUnifiedHeroCard(
                 nextOrOngoing = nextOrOngoing,
                 now = now,
                 isDayOff = todaySchedule.isDayOff,
-                totalToday = activeBlocks.size,
-                peekingTabs = peekingLabels
+                totalToday = activeBlocks.size
             )
         }
 
-        // 4. Compact 2-Column Bento Metric Strip (Tomorrow Early Alert + Study Tasks/Exam Countdown)
+        // 3. Restrained Precision Micro-Tick Semester Ruler Card (standard rounded Liquid Glass)
+        item {
+            LiquidGlassSurface(
+                shape = RoundedCornerShape(22.dp),
+                shadowElevation = 5.dp,
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp, vertical = 14.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = "学期进度",
+                            fontSize = 12.5.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            color = colors.textSecondary
+                        )
+                        Spacer(Modifier.width(8.dp))
+                        Box(
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(50))
+                                .background(colors.accentCoral.copy(alpha = if (colors.isDark) 0.22f else 0.11f))
+                                .padding(horizontal = 8.dp, vertical = 2.dp)
+                        ) {
+                            Text(
+                                text = "第 ${uiState.currentWeek}/${semester.totalWeeks} 周",
+                                fontSize = 11.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = colors.accentCoral,
+                                style = TextStyle(fontFeatureSettings = "tnum")
+                            )
+                        }
+                        Spacer(Modifier.weight(1f))
+                        Text(
+                            text = if (remainingDays > 0) "距结课 $remainingDays 天" else "已结课",
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            color = colors.textPrimary,
+                            style = TextStyle(fontFeatureSettings = "tnum")
+                        )
+                    }
+
+                    PrecisionSemesterRuler(
+                        progress = semesterProgress,
+                        accentColor = colors.accentCoral,
+                        leftAnchor = "${startMonday.format(FULL_DATE_CN)} 开学",
+                        centerAnchor = "${midDate.format(FULL_DATE_CN)} 期中",
+                        rightAnchor = "${semesterEndDate.format(FULL_DATE_CN)} 结课"
+                    )
+                }
+            }
+        }
+
+        // 4. Compact 2-Column Bento Metric Row (Tomorrow Morning + Tasks/Exam)
         item {
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -500,14 +514,14 @@ fun TodayScreen(
                                     Box(
                                         modifier = Modifier
                                             .clip(RoundedCornerShape(50))
-                                            .background(Color(0xFF10B981).copy(alpha = 0.16f))
+                                            .background(accent.copy(alpha = if (colors.isDark) 0.22f else 0.14f))
                                             .padding(horizontal = 6.dp, vertical = 2.dp)
                                     ) {
                                         Text(
                                             text = "进行中",
                                             fontSize = 9.5.sp,
                                             fontWeight = FontWeight.Bold,
-                                            color = Color(0xFF10B981)
+                                            color = accent
                                         )
                                     }
                                 } else if (cluster.hasConflict) {
@@ -612,207 +626,163 @@ fun TodayScreen(
 }
 
 /**
- * Emerald Frosted Acrylic Folder Card with stacked peeking glass tabs and
- * luminous orb solid-to-dotted progress hairline.
+ * Clean, unified Frosted Liquid Glass Hero Card:
+ * Matches the app's own light/dark Morandi aesthetic while integrating the delicate
+ * solid-to-dotted orb progress line in the active course's own color.
  */
 @Composable
-private fun TodayEmeraldFolderHero(
+private fun TodayUnifiedHeroCard(
     nextOrOngoing: Pair<ResolvedCourseBlock, Boolean>?,
     now: LocalTime,
     isDayOff: Boolean,
-    totalToday: Int,
-    peekingTabs: List<String>
+    totalToday: Int
 ) {
-    val ongoing = nextOrOngoing?.second == true
-    val tabTitle = when {
-        ongoing -> "正在上课"
-        nextOrOngoing != null -> "下一节课"
-        isDayOff -> "假期日程"
-        else -> "今日动态"
-    }
-    val tabSub = when {
-        ongoing -> "实时课堂进度"
-        nextOrOngoing != null -> "即将开始"
-        totalToday == 0 -> "自由时光"
-        else -> "今日 $totalToday 节课已完成"
-    }
+    val colors = LocalQingKeColors.current
 
-    GlassFolderCard(
-        tabTitle = tabTitle,
-        tabSubtitle = tabSub,
-        peekingTabs = peekingTabs,
-        accentGlow = Color(0xFF34D399),
-        richTintedStyle = true
+    LiquidGlassSurface(
+        shape = RoundedCornerShape(24.dp),
+        tintColor = null,
+        shadowElevation = 6.dp,
+        modifier = Modifier.fillMaxWidth()
     ) {
         Column(
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 18.dp, vertical = 16.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             if (nextOrOngoing != null) {
-                val block = nextOrOngoing.first
+                val (block, ongoing) = nextOrOngoing
+                val swatch = CoursePalette.swatchAt(block.course.colorIndex)
+                val accent = if (colors.isDark) swatch.darkAccent else swatch.lightAccent
                 val startTime = TimetableEngine.parseLocalTime(block.startTime)
                 val endTime = TimetableEngine.parseLocalTime(block.endTime)
 
-                val statusBadge = when {
+                val countdownText = when {
                     ongoing && endTime != null -> {
                         val left = Duration.between(now, endTime).toMinutes().coerceAtLeast(1)
-                        "还剩 ${left} 分钟"
+                        "还剩 ${left} 分钟下课"
                     }
                     !ongoing && startTime != null -> {
                         val mins = Duration.between(now, startTime).toMinutes().coerceAtLeast(1)
-                        if (mins >= 60) "${mins / 60}h ${mins % 60}m 后" else "${mins} 分钟后"
+                        if (mins >= 60) "${mins / 60}小时${mins % 60}分钟后" else "${mins} 分钟后开始"
                     }
-                    else -> "进行中"
+                    else -> ""
                 }
 
-                // Course title + right-aligned live status
+                // Status header row
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Text(
-                        text = block.course.name,
-                        fontSize = 18.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = Color.White,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.weight(1f)
-                    )
-                    Spacer(Modifier.width(8.dp))
-                    Text(
-                        text = statusBadge,
-                        fontSize = 12.sp,
-                        fontWeight = FontWeight.SemiBold,
-                        color = Color.White.copy(alpha = 0.88f),
-                        style = TextStyle(fontFeatureSettings = "tnum")
-                    )
-                }
-
-                // Luminous orb solid-to-dotted progress hairline
-                val progress = if (ongoing && startTime != null && endTime != null) {
-                    val total = Duration.between(startTime, endTime).toMinutes().coerceAtLeast(1)
-                    val elapsed = Duration.between(startTime, now).toMinutes().coerceIn(0, total)
-                    elapsed.toFloat() / total.toFloat()
-                } else {
-                    0.18f
-                }
-                LuminousOrbProgressLine(progress = progress)
-
-                // Translucent inner glass detail pill (matching the bottom sub-card in reference)
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clip(RoundedCornerShape(15.dp))
-                        .background(Color.White.copy(alpha = 0.14f))
-                        .border(0.7.dp, Color.White.copy(alpha = 0.22f), RoundedCornerShape(15.dp))
-                        .padding(horizontal = 12.dp, vertical = 10.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(10.dp)
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .size(30.dp)
-                            .clip(RoundedCornerShape(9.dp))
-                            .background(Color.White.copy(alpha = 0.18f)),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Icon(
-                            imageVector = Icons.Rounded.LocationOn,
-                            contentDescription = null,
-                            tint = Color.White,
-                            modifier = Modifier.size(16.dp)
-                        )
-                    }
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            text = block.location.ifBlank { "待定教室" },
-                            fontSize = 13.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = Color.White,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                        Text(
-                            text = if (block.course.nextClassMemo.isNotBlank()) {
-                                "便签 · ${block.course.nextClassMemo}"
-                            } else {
-                                block.course.teacher.ifBlank { "第 ${block.startPeriod}-${block.endPeriod} 节" }
-                            },
-                            fontSize = 11.sp,
-                            color = Color.White.copy(alpha = 0.78f),
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                    }
-                    Box(
+                    Row(
                         modifier = Modifier
                             .clip(RoundedCornerShape(50))
-                            .background(Color.White.copy(alpha = 0.20f))
-                            .padding(horizontal = 9.dp, vertical = 4.dp)
+                            .background(accent.copy(alpha = if (colors.isDark) 0.20f else 0.11f))
+                            .padding(horizontal = 9.dp, vertical = 3.5.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
+                        Box(
+                            modifier = Modifier
+                                .size(6.5.dp)
+                                .clip(CircleShape)
+                                .background(accent)
+                        )
                         Text(
-                            text = block.startTime,
+                            text = if (ongoing) "正在上课" else "下一节课",
                             fontSize = 11.sp,
                             fontWeight = FontWeight.Bold,
-                            color = Color.White,
+                            color = accent
+                        )
+                    }
+                    Spacer(Modifier.weight(1f))
+                    if (countdownText.isNotEmpty()) {
+                        Text(
+                            text = countdownText,
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            color = accent,
                             style = TextStyle(fontFeatureSettings = "tnum")
                         )
                     }
                 }
-            } else {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
+
+                // Course name & clean single-line metadata
+                Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
                     Text(
-                        text = when {
-                            isDayOff -> "假期愉快 · 安心放松"
-                            totalToday == 0 -> "今日无排课 · 自由充电"
-                            else -> "今日 $totalToday 节课已全部圆满结束"
-                        },
-                        fontSize = 16.5.sp,
+                        text = block.course.name,
+                        fontSize = 19.sp,
                         fontWeight = FontWeight.Bold,
-                        color = Color.White,
-                        modifier = Modifier.weight(1f)
+                        letterSpacing = (-0.3).sp,
+                        color = colors.textPrimary,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
                     )
                     Text(
-                        text = "100%",
-                        fontSize = 12.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = Color.White.copy(alpha = 0.85f),
+                        text = buildString {
+                            append("${block.startTime}–${block.endTime}")
+                            if (block.location.isNotBlank()) append("  ·  ${block.location}")
+                            if (block.course.teacher.isNotBlank()) append("  ·  ${block.course.teacher}")
+                        },
+                        fontSize = 12.5.sp,
+                        color = colors.textSecondary,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
                         style = TextStyle(fontFeatureSettings = "tnum")
                     )
                 }
 
-                LuminousOrbProgressLine(progress = 0.96f)
+                // Delicate solid-to-dotted orb progress line when in class
+                if (ongoing && startTime != null && endTime != null) {
+                    val total = Duration.between(startTime, endTime).toMinutes().coerceAtLeast(1)
+                    val elapsed = Duration.between(startTime, now).toMinutes().coerceIn(0, total)
+                    val progress = (elapsed.toFloat() / total.toFloat()).coerceIn(0f, 1f)
+                    LuminousOrbProgressLine(
+                        progress = progress,
+                        solidColor = accent,
+                        dottedColor = colors.textMuted.copy(alpha = 0.28f)
+                    )
+                }
 
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clip(RoundedCornerShape(14.dp))
-                        .background(Color.White.copy(alpha = 0.14f))
-                        .border(0.7.dp, Color.White.copy(alpha = 0.20f), RoundedCornerShape(14.dp))
-                        .padding(horizontal = 12.dp, vertical = 9.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    Icon(
-                        imageVector = Icons.Rounded.Schedule,
-                        contentDescription = null,
-                        tint = Color.White.copy(alpha = 0.9f),
-                        modifier = Modifier.size(15.dp)
+                if (block.course.nextClassMemo.isNotBlank()) {
+                    Box(
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(10.dp))
+                            .background(Color(0xFFF59E0B).copy(alpha = if (colors.isDark) 0.22f else 0.12f))
+                            .border(0.6.dp, Color(0xFFF59E0B).copy(alpha = 0.30f), RoundedCornerShape(10.dp))
+                            .padding(horizontal = 10.dp, vertical = 5.dp)
+                    ) {
+                        Text(
+                            text = "随堂便签：${block.course.nextClassMemo}",
+                            fontSize = 11.5.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            color = if (colors.isDark) Color(0xFFFCD34D) else Color(0xFFB45309),
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                }
+            } else {
+                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text(
+                        text = when {
+                            isDayOff -> "假期愉快 · 安心放松"
+                            totalToday == 0 -> "今日无课 · 自由安排"
+                            else -> "今日 $totalToday 节课已全部圆满结束"
+                        },
+                        fontSize = 17.5.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = colors.textPrimary
                     )
                     Text(
                         text = when {
                             isDayOff -> "难得的休息日，去做点让自己开心的事吧。"
-                            totalToday == 0 -> "慢下来充充电，或者约好友去自习吃顿好的。"
+                            totalToday == 0 -> "慢下来充充电，或者约上朋友去自习吃顿好的。"
                             else -> "今天辛苦啦，好好放松一下，记得早点休息。"
                         },
-                        fontSize = 12.sp,
-                        color = Color.White.copy(alpha = 0.88f),
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
+                        fontSize = 12.5.sp,
+                        color = colors.textSecondary
                     )
                 }
             }
@@ -833,9 +803,9 @@ private fun TomorrowBentoTile(
 
     LiquidGlassSurface(
         shape = RoundedCornerShape(22.dp),
-        tintColor = accent,
-        shadowElevation = 5.dp,
-        modifier = modifier.height(106.dp)
+        tintColor = if (hasEarly) accent else null,
+        shadowElevation = 4.dp,
+        modifier = modifier.height(104.dp)
     ) {
         Column(
             modifier = Modifier
@@ -858,7 +828,7 @@ private fun TomorrowBentoTile(
                     color = if (hasEarly) {
                         if (colors.isDark) Color(0xFFFCD34D) else Color(0xFFB45309)
                     } else {
-                        if (colors.isDark) Color(0xFF6EE7B7) else Color(0xFF047857)
+                        colors.textMuted
                     },
                     modifier = Modifier.weight(1f),
                     maxLines = 1
@@ -876,9 +846,9 @@ private fun TomorrowBentoTile(
                     isTomorrowDayOff || first == null -> "安心睡"
                     else -> first.startTime
                 },
-                fontSize = 24.sp,
+                fontSize = 23.sp,
                 fontWeight = FontWeight.Bold,
-                letterSpacing = (-0.8).sp,
+                letterSpacing = (-0.6).sp,
                 color = colors.textPrimary,
                 style = TextStyle(fontFeatureSettings = "tnum"),
                 maxLines = 1
@@ -911,8 +881,8 @@ private fun StudyPulseBentoTile(
 
     LiquidGlassSurface(
         shape = RoundedCornerShape(22.dp),
-        shadowElevation = 5.dp,
-        modifier = modifier.height(106.dp)
+        shadowElevation = 4.dp,
+        modifier = modifier.height(104.dp)
     ) {
         Column(
             modifier = Modifier
@@ -932,7 +902,7 @@ private fun StudyPulseBentoTile(
                     modifier = Modifier.weight(1f)
                 )
                 Icon(
-                    imageVector = Icons.Rounded.EventNote,
+                    imageVector = Icons.Rounded.Schedule,
                     contentDescription = null,
                     tint = accent,
                     modifier = Modifier.size(15.dp)
@@ -946,9 +916,9 @@ private fun StudyPulseBentoTile(
                         hasExam -> "$nearestExamDays"
                         else -> "$pendingCount"
                     },
-                    fontSize = 24.sp,
+                    fontSize = 23.sp,
                     fontWeight = FontWeight.Bold,
-                    letterSpacing = (-0.8).sp,
+                    letterSpacing = (-0.6).sp,
                     color = colors.textPrimary,
                     style = TextStyle(fontFeatureSettings = "tnum")
                 )
@@ -967,7 +937,7 @@ private fun StudyPulseBentoTile(
             }
 
             Text(
-                text = if (pendingCount == 0) "目前全部清空 ✨" else "共 $pendingCount 项作业/考试",
+                text = if (pendingCount == 0) "目前全部清空" else "共 $pendingCount 项作业/考试",
                 fontSize = 11.sp,
                 fontWeight = FontWeight.Medium,
                 color = colors.textSecondary,

@@ -360,18 +360,9 @@ object ReminderScheduler {
                     .setProgressTrackerIcon(
                         android.graphics.drawable.Icon.createWithResource(context, R.drawable.ic_island_tracker)
                     )
-                if (isMultiPeriod) {
-                    // Two class halves separated by a subtle midpoint marker (46 / 8 / 46)
-                    style
-                        .addProgressSegment(Notification.ProgressStyle.Segment(46).setColor(0xFF34D399.toInt()))
-                        .addProgressSegment(Notification.ProgressStyle.Segment(8).setColor(0xFF6EE7B7.toInt()))
-                        .addProgressSegment(Notification.ProgressStyle.Segment(46).setColor(0xFF10B981.toInt()))
-                        .addProgressPoint(Notification.ProgressStyle.Point(50).setColor(0xCCFFFFFF.toInt()))
-                } else {
-                    style.addProgressSegment(
+                    .addProgressSegment(
                         Notification.ProgressStyle.Segment(100).setColor(0xFF34D399.toInt())
                     )
-                }
                 builder.setStyle(style)
             }
 

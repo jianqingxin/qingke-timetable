@@ -446,7 +446,7 @@ fun SettingsScreen(
 
                 SettingsToggleRow(
                     title = "灵动岛 / 流体云实时胶囊",
-                    subtitle = "适配安卓 16 Live Updates 与 ColorOS 16 流体云，顶部胶囊+锁屏实时显示上课进度与教室",
+                    subtitle = "适配安卓 16 / 17 Live Updates 与 ColorOS 16 / 17 流体云，顶部胶囊+锁屏实时显示上课进度与教室",
                     checked = uiState.settings.ongoingCapsuleEnabled,
                     onCheckedChange = onSetOngoingCapsuleEnabled,
                     leadingIcon = Icons.Rounded.PushPin,
@@ -493,6 +493,7 @@ fun SettingsScreen(
                                 ).show()
                             },
                             shape = RoundedCornerShape(12.dp),
+                            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 10.dp),
                             colors = ButtonDefaults.buttonColors(containerColor = colors.accentCoral),
                             modifier = Modifier.weight(1f)
                         ) {
@@ -508,6 +509,7 @@ fun SettingsScreen(
                                 ).show()
                             },
                             shape = RoundedCornerShape(12.dp),
+                            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 10.dp),
                             modifier = Modifier.weight(1f)
                         ) {
                             Text("添加 2×2 下节课", fontSize = 12.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, softWrap = false)
