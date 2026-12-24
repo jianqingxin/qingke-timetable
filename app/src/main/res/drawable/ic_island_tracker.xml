@@ -1,13 +1,16 @@
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
-    android:width="18dp"
-    android:height="18dp"
-    android:viewportWidth="18"
-    android:viewportHeight="18">
-    <!-- Luminous minimal orb replacing the default navigation arrow on Live Updates progress bar -->
+    android:width="22dp"
+    android:height="22dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <!-- Ultra-delicate luminous orb with soft outer glow (RonDesignLab emerald timeline style) -->
+    <path
+        android:fillColor="#40FFFFFF"
+        android:pathData="M12,4A8,8 0,1 1,12 20A8,8 0,1 1,12 4Z" />
+    <path
+        android:fillColor="#99FFFFFF"
+        android:pathData="M12,7A5,5 0,1 1,12 17A5,5 0,1 1,12 7Z" />
     <path
         android:fillColor="#FFFFFF"
-        android:pathData="M9,1.5A7.5,7.5 0,1 1,9 16.5A7.5,7.5 0,1 1,9 1.5Z" />
-    <path
-        android:fillColor="#5E6AD2"
-        android:pathData="M9,4.2A4.8,4.8 0,1 1,9 13.8A4.8,4.8 0,1 1,9 4.2Z" />
+        android:pathData="M12,8.4A3.6,3.6 0,1 1,12 15.6A3.6,3.6 0,1 1,12 8.4Z" />
 </vector>

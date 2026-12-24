@@ -10,13 +10,16 @@ import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.expandHorizontally
+import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkHorizontally
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
@@ -177,6 +180,7 @@ fun WeekTimetableScreen(
     }
 
     var pendingDragMove by remember { mutableStateOf<PendingDragMove?>(null) }
+    var showWeekScrubber by remember { mutableStateOf(false) }
 
     val daysCount = if (uiState.settings.showWeekends) 7 else 5
 
@@ -194,8 +198,13 @@ fun WeekTimetableScreen(
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             val isCurrentWeek = uiState.selectedWeek == uiState.currentWeek
+            val arrowRotation by animateFloatAsState(
+                targetValue = if (showWeekScrubber) 180f else 0f,
+                animationSpec = spring(dampingRatio = 0.85f, stiffness = Spring.StiffnessMedium),
+                label = "scrubberArrow"
+            )
             LiquidGlassSurface(
-                onClick = onOpenWeekPicker,
+                onClick = { showWeekScrubber = !showWeekScrubber },
                 shape = RoundedCornerShape(20.dp),
                 shadowElevation = 6.dp,
                 enableRealBlur = false,
@@ -230,9 +239,11 @@ fun WeekTimetableScreen(
                     Spacer(modifier = Modifier.width(2.dp))
                     Icon(
                         Icons.Rounded.KeyboardArrowDown,
-                        contentDescription = "选择周次",
+                        contentDescription = "展开刻度选周",
                         tint = colors.textSecondary,
-                        modifier = Modifier.size(17.dp)
+                        modifier = Modifier
+                            .size(17.dp)
+                            .graphicsLayer { rotationZ = arrowRotation }
                     )
                 }
             }
@@ -317,6 +328,25 @@ fun WeekTimetableScreen(
                     )
                 }
             }
+        }
+
+        // RonDesignLab Tactile Precision Tick Week Scrubber (glides across weeks 1..totalWeeks)
+        AnimatedVisibility(
+            visible = showWeekScrubber,
+            enter = expandVertically(spring(dampingRatio = 0.88f, stiffness = Spring.StiffnessMediumLow)) + fadeIn(),
+            exit = shrinkVertically(spring(dampingRatio = 0.9f, stiffness = Spring.StiffnessMedium)) + fadeOut()
+        ) {
+            com.qingke.timetable.ui.components.TactileWeekScrubberBar(
+                selectedWeek = uiState.selectedWeek,
+                currentWeek = uiState.currentWeek,
+                totalWeeks = totalWeeks,
+                onSelectWeek = onSelectWeek,
+                onOpenFullGrid = {
+                    showWeekScrubber = false
+                    onOpenWeekPicker()
+                },
+                modifier = Modifier.padding(horizontal = 14.dp, vertical = 4.dp)
+            )
         }
 
         // Interactive Real-Blur Live Class Dynamic Pill

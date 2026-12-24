@@ -190,101 +190,181 @@ fun FriendRadarSheet(
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
-        containerColor = colors.cardSurface,
-        shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)
+        containerColor = colors.canvas,
+        shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
+        dragHandle = {
+            Box(
+                modifier = Modifier
+                    .padding(top = 10.dp, bottom = 4.dp)
+                    .size(width = 36.dp, height = 4.dp)
+                    .clip(CircleShape)
+                    .background(colors.subtleBorder)
+            )
+        }
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = 18.dp)
+                .padding(horizontal = 16.dp)
                 .navigationBarsPadding()
-                .padding(bottom = 26.dp),
+                .padding(bottom = 28.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             // Header
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(
-                    Icons.Rounded.Group,
-                    contentDescription = null,
-                    tint = colors.accentCoral,
-                    modifier = Modifier.size(22.dp)
-                )
-                Spacer(modifier = Modifier.width(8.dp))
+            Row(
+                modifier = Modifier.padding(horizontal = 2.dp, vertical = 4.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(36.dp)
+                        .clip(RoundedCornerShape(11.dp))
+                        .background(colors.accentCoral.copy(alpha = if (colors.isDark) 0.20f else 0.12f)),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        Icons.Rounded.Group,
+                        contentDescription = null,
+                        tint = colors.accentCoral,
+                        modifier = Modifier.size(19.dp)
+                    )
+                }
+                Spacer(modifier = Modifier.width(10.dp))
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
                         "朋友课表 & 空课雷达",
-                        fontSize = 18.sp,
+                        fontSize = 17.sp,
                         fontWeight = FontWeight.Bold,
                         color = colors.textPrimary
                     )
                     Text(
-                        "看 TA 现在有没课 · 一键找双方共同空闲约饭自习",
-                        fontSize = 11.sp,
+                        "看 TA 现在有没课 · 一键找共同空闲约饭自习",
+                        fontSize = 11.5.sp,
                         color = colors.textMuted
                     )
                 }
-                IconButton(onClick = { showAddForm = !showAddForm }) {
-                    Icon(
-                        if (showAddForm) Icons.Rounded.Close else Icons.Rounded.Add,
-                        contentDescription = "添加好友",
-                        tint = colors.accentCoral
-                    )
+                Surface(
+                    onClick = { showAddForm = !showAddForm },
+                    shape = CircleShape,
+                    color = colors.cardSurface,
+                    modifier = Modifier
+                        .size(34.dp)
+                        .border(0.8.dp, colors.subtleBorder, CircleShape)
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Icon(
+                            if (showAddForm) Icons.Rounded.Close else Icons.Rounded.Add,
+                            contentDescription = "添加好友",
+                            tint = colors.accentCoral,
+                            modifier = Modifier.size(18.dp)
+                        )
+                    }
                 }
             }
 
-            // Collapsible Add Friend by Share Code panel
+            // Collapsible Borderless Grouped Add Friend Card
             AnimatedVisibility(
                 visible = showAddForm,
                 enter = expandVertically(spring(dampingRatio = Spring.DampingRatioNoBouncy)) + fadeIn(),
                 exit = shrinkVertically(spring(dampingRatio = Spring.DampingRatioNoBouncy)) + fadeOut()
             ) {
                 Surface(
-                    shape = RoundedCornerShape(18.dp),
-                    color = colors.canvas,
+                    shape = RoundedCornerShape(20.dp),
+                    color = colors.cardSurface,
                     modifier = Modifier
                         .fillMaxWidth()
-                        .border(0.8.dp, colors.subtleBorder, RoundedCornerShape(18.dp))
+                        .border(0.8.dp, colors.subtleBorder, RoundedCornerShape(20.dp))
                 ) {
-                    Column(
-                        modifier = Modifier.padding(14.dp),
-                        verticalArrangement = Arrangement.spacedBy(10.dp)
-                    ) {
-                        Text(
-                            "通过好友的 QINGKE 口令添加",
-                            fontSize = 13.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = colors.textPrimary
+                    Column(modifier = Modifier.fillMaxWidth()) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 16.dp, vertical = 13.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(10.dp)
+                        ) {
+                            Text("备注", fontSize = 13.sp, fontWeight = FontWeight.Medium, color = colors.textMuted, modifier = Modifier.width(34.dp))
+                            androidx.compose.foundation.text.BasicTextField(
+                                value = friendNameInput,
+                                onValueChange = { friendNameInput = it },
+                                singleLine = true,
+                                textStyle = androidx.compose.ui.text.TextStyle(
+                                    fontSize = 14.5.sp,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = colors.textPrimary
+                                ),
+                                cursorBrush = androidx.compose.ui.graphics.SolidColor(colors.accentCoral),
+                                modifier = Modifier.weight(1f),
+                                decorationBox = { inner ->
+                                    Box(contentAlignment = Alignment.CenterStart) {
+                                        if (friendNameInput.isEmpty()) {
+                                            Text("室友小明 / 对象", fontSize = 13.5.sp, color = colors.textMuted.copy(alpha = 0.72f))
+                                        }
+                                        inner()
+                                    }
+                                }
+                            )
+                        }
+                        HorizontalDivider(
+                            modifier = Modifier.padding(start = 16.dp),
+                            thickness = 0.6.dp,
+                            color = colors.subtleBorder.copy(alpha = 0.75f)
                         )
-                        OutlinedTextField(
-                            value = friendNameInput,
-                            onValueChange = { friendNameInput = it },
-                            label = { Text("好友备注（如：室友小明 / 对象）") },
-                            singleLine = true,
-                            modifier = Modifier.fillMaxWidth(),
-                            shape = RoundedCornerShape(12.dp)
-                        )
-                        OutlinedTextField(
-                            value = friendCodeInput,
-                            onValueChange = { friendCodeInput = it },
-                            label = { Text("好友课表口令（QINGKE1 / QINGKE2）") },
-                            minLines = 2,
-                            maxLines = 3,
-                            modifier = Modifier.fillMaxWidth(),
-                            shape = RoundedCornerShape(12.dp)
-                        )
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            OutlinedButton(
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 16.dp, vertical = 13.dp),
+                            verticalAlignment = Alignment.Top,
+                            horizontalArrangement = Arrangement.spacedBy(10.dp)
+                        ) {
+                            Text("口令", fontSize = 13.sp, fontWeight = FontWeight.Medium, color = colors.textMuted, modifier = Modifier.width(34.dp))
+                            androidx.compose.foundation.text.BasicTextField(
+                                value = friendCodeInput,
+                                onValueChange = { friendCodeInput = it },
+                                maxLines = 3,
+                                textStyle = androidx.compose.ui.text.TextStyle(
+                                    fontSize = 13.sp,
+                                    color = colors.textPrimary
+                                ),
+                                cursorBrush = androidx.compose.ui.graphics.SolidColor(colors.accentCoral),
+                                modifier = Modifier.weight(1f),
+                                decorationBox = { inner ->
+                                    Box(contentAlignment = Alignment.TopStart) {
+                                        if (friendCodeInput.isEmpty()) {
+                                            Text("粘贴好友的 QINGKE1 / QINGKE2 分享口令", fontSize = 13.sp, color = colors.textMuted.copy(alpha = 0.72f))
+                                        }
+                                        inner()
+                                    }
+                                }
+                            )
+                        }
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(start = 14.dp, end = 14.dp, bottom = 14.dp, top = 2.dp),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            Surface(
                                 onClick = {
                                     val pasted = clipboard.getText()?.text.orEmpty()
                                     if (pasted.isNotBlank()) friendCodeInput = pasted
                                 },
                                 shape = RoundedCornerShape(12.dp),
-                                modifier = Modifier.weight(1f)
+                                color = colors.canvas,
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .height(40.dp)
+                                    .border(0.8.dp, colors.subtleBorder, RoundedCornerShape(12.dp))
                             ) {
-                                Icon(Icons.Rounded.ContentPaste, contentDescription = null, modifier = Modifier.size(15.dp))
-                                Spacer(modifier = Modifier.width(4.dp))
-                                Text("粘贴口令", fontSize = 12.sp)
+                                Row(
+                                    horizontalArrangement = Arrangement.Center,
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Icon(Icons.Rounded.ContentPaste, contentDescription = null, tint = colors.textSecondary, modifier = Modifier.size(15.dp))
+                                    Spacer(modifier = Modifier.width(5.dp))
+                                    Text("粘贴口令", fontSize = 12.5.sp, fontWeight = FontWeight.SemiBold, color = colors.textPrimary)
+                                }
                             }
                             Button(
                                 onClick = {
@@ -296,9 +376,11 @@ fun FriendRadarSheet(
                                 },
                                 shape = RoundedCornerShape(12.dp),
                                 colors = ButtonDefaults.buttonColors(containerColor = colors.accentCoral),
-                                modifier = Modifier.weight(1.2f)
+                                modifier = Modifier
+                                    .weight(1.25f)
+                                    .height(40.dp)
                             ) {
-                                Text("保存好友课表", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                                Text("保存好友课表", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 12.5.sp)
                             }
                         }
                     }

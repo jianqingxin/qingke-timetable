@@ -285,6 +285,7 @@ object ReminderScheduler {
             .minByOrNull { it.startPeriod }
 
         var progressPercent: Int? = null
+        var isMultiPeriod = false
         val shortChipText: String
         val title: String
         val body: String
@@ -299,15 +300,16 @@ object ReminderScheduler {
                 .takeIf { it.isNotBlank() }
                 ?.let { " · ${it.take(8)}" }
                 .orEmpty()
+            isMultiPeriod = (block.endPeriod - block.startPeriod) >= 1
 
             if (ongoing && startT != null && endT != null) {
                 val total = Duration.between(startT, endT).toMinutes().coerceAtLeast(1)
                 val elapsed = Duration.between(startT, now).toMinutes().coerceIn(0, total)
                 val remain = (total - elapsed).coerceAtLeast(1)
-                progressPercent = ((elapsed * 100) / total).toInt().coerceIn(2, 100)
+                progressPercent = ((elapsed * 100) / total).toInt().coerceIn(3, 99)
                 shortChipText = "剩${remain}分"
                 title = shortName
-                body = "$roomShort · ${block.endTime}下课$memoTag"
+                body = "$roomShort · 剩${remain}分 · ${block.endTime}下课$memoTag"
             } else {
                 shortChipText = block.startTime
                 title = shortName
@@ -336,11 +338,10 @@ object ReminderScheduler {
         )
 
         if (Build.VERSION.SDK_INT >= 36) {
-            // Strict 2-line minimal layout for ColorOS 16 Fluid Cloud / Android 16 Live Updates:
-            // No verbose prose, no redundant subText line, crisp orb tracker, generous breathing room.
+            // Luxury minimal 2-line Fluid Cloud / Android 16 Live Updates with luminous emerald track
             val builder = Notification.Builder(context, CHANNEL_LIVE_ISLAND_ID)
                 .setSmallIcon(R.drawable.ic_stat_qingke)
-                .setColor(0xFF5E6AD2.toInt())
+                .setColor(0xFF10B981.toInt())
                 .setContentTitle(title)
                 .setContentText(body)
                 .setOngoing(true)
@@ -359,9 +360,18 @@ object ReminderScheduler {
                     .setProgressTrackerIcon(
                         android.graphics.drawable.Icon.createWithResource(context, R.drawable.ic_island_tracker)
                     )
-                    .addProgressSegment(
-                        Notification.ProgressStyle.Segment(100).setColor(0xFF7B86EA.toInt())
+                if (isMultiPeriod) {
+                    // Two class halves separated by a subtle midpoint marker (46 / 8 / 46)
+                    style
+                        .addProgressSegment(Notification.ProgressStyle.Segment(46).setColor(0xFF34D399.toInt()))
+                        .addProgressSegment(Notification.ProgressStyle.Segment(8).setColor(0xFF6EE7B7.toInt()))
+                        .addProgressSegment(Notification.ProgressStyle.Segment(46).setColor(0xFF10B981.toInt()))
+                        .addProgressPoint(Notification.ProgressStyle.Point(50).setColor(0xCCFFFFFF.toInt()))
+                } else {
+                    style.addProgressSegment(
+                        Notification.ProgressStyle.Segment(100).setColor(0xFF34D399.toInt())
                     )
+                }
                 builder.setStyle(style)
             }
 

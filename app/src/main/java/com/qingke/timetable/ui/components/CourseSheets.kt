@@ -1525,99 +1525,252 @@ fun OverrideEditorSheet(
     var dateText by remember { mutableStateOf(defaultDate.format(TimetableEngine.ISO_DATE)) }
     var mappedDow by remember { mutableIntStateOf(3) }
     var note by remember { mutableStateOf("") }
+    val dayLabels = remember { listOf("一", "二", "三", "四", "五", "六", "日") }
+
+    fun commitOverride() {
+        val parsedDate = runCatching { LocalDate.parse(dateText.trim(), TimetableEngine.ISO_DATE) }
+            .getOrDefault(defaultDate)
+        val normalizedIso = parsedDate.format(TimetableEngine.ISO_DATE)
+        if (modeIsSwap) {
+            onAddDaySwap(normalizedIso, mappedDow, note.trim())
+        } else {
+            onAddDayOff(normalizedIso, note.trim())
+        }
+        onDismiss()
+    }
 
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
-        containerColor = colors.cardSurface,
-        shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)
+        containerColor = colors.canvas,
+        shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
+        dragHandle = {
+            Box(
+                modifier = Modifier
+                    .padding(top = 10.dp, bottom = 4.dp)
+                    .size(width = 36.dp, height = 4.dp)
+                    .clip(CircleShape)
+                    .background(colors.subtleBorder)
+            )
+        }
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 20.dp)
                 .navigationBarsPadding()
-                .padding(bottom = 28.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            Text(
-                "法定调休与放假设置",
-                fontSize = 19.sp,
-                fontWeight = FontWeight.Bold,
-                color = colors.textPrimary
-            )
-            Text(
-                "仅对指定日期生效，绝不破坏原有每周排课规律，桌面小组件与 ICS 导出将自动同步。",
-                fontSize = 12.sp,
-                color = colors.textSecondary
-            )
-
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                FilterChip(
-                    selected = modeIsSwap,
-                    onClick = { modeIsSwap = true },
-                    label = { Text("整日调休（按周 X 上课）") }
-                )
-                FilterChip(
-                    selected = !modeIsSwap,
-                    onClick = { modeIsSwap = false },
-                    label = { Text("整日放假停课") }
-                )
-            }
-
-            OutlinedTextField(
-                value = dateText,
-                onValueChange = { dateText = it },
-                label = { Text("生效日期 (YYYY-MM-DD)") },
-                singleLine = true,
-                modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(14.dp)
-            )
-
-            if (modeIsSwap) {
-                Text("当天按哪一天的课表执行？", fontSize = 13.sp, color = colors.textSecondary)
-                Row(
-                    modifier = Modifier.horizontalScroll(rememberScrollState()),
-                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+            // Pinned top bar
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp, vertical = 8.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Box(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(50))
+                        .clickable(onClick = onDismiss)
+                        .padding(horizontal = 10.dp, vertical = 6.dp)
                 ) {
-                    (1..7).forEach { dow ->
-                        FilterChip(
-                            selected = mappedDow == dow,
-                            onClick = { mappedDow = dow },
-                            label = { Text(TimetableEngine.dayOfWeekShortLabel(dow)) }
-                        )
-                    }
+                    Text("取消", fontSize = 14.sp, fontWeight = FontWeight.Medium, color = colors.textSecondary)
+                }
+                Box(modifier = Modifier.weight(1f), contentAlignment = Alignment.Center) {
+                    Text("法定调休与放假", fontSize = 16.sp, fontWeight = FontWeight.Bold, color = colors.textPrimary)
+                }
+                Surface(
+                    onClick = { commitOverride() },
+                    shape = RoundedCornerShape(50),
+                    color = colors.accentCoral
+                ) {
+                    Text(
+                        text = "生效",
+                        fontSize = 13.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        color = Color.White,
+                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 6.dp)
+                    )
                 }
             }
 
-            OutlinedTextField(
-                value = note,
-                onValueChange = { note = it },
-                label = { Text(if (modeIsSwap) "调休说明（例如：国庆补课）" else "假期名称（例如：清明节放假）") },
-                singleLine = true,
-                modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(14.dp)
-            )
-
-            Button(
-                onClick = {
-                    val parsedDate = runCatching { LocalDate.parse(dateText.trim(), TimetableEngine.ISO_DATE) }
-                        .getOrDefault(defaultDate)
-                    val normalizedIso = parsedDate.format(TimetableEngine.ISO_DATE)
-                    if (modeIsSwap) {
-                        onAddDaySwap(normalizedIso, mappedDow, note)
-                    } else {
-                        onAddDayOff(normalizedIso, note)
-                    }
-                    onDismiss()
-                },
-                shape = RoundedCornerShape(16.dp),
-                colors = ButtonDefaults.buttonColors(containerColor = colors.accentCoral),
+            Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(48.dp)
+                    .padding(horizontal = 16.dp)
+                    .padding(top = 6.dp, bottom = 28.dp),
+                verticalArrangement = Arrangement.spacedBy(14.dp)
             ) {
-                Text("确认生效", color = Color.White, fontWeight = FontWeight.Bold)
+                Text(
+                    text = "仅对指定日期生效，绝不破坏每周规律，桌面小组件与 .ics 自动同步。",
+                    fontSize = 12.sp,
+                    color = colors.textMuted,
+                    modifier = Modifier.padding(horizontal = 4.dp)
+                )
+
+                // Symmetrical 2-segment mode toggle
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(14.dp))
+                        .background(colors.cardSurface)
+                        .border(0.8.dp, colors.subtleBorder, RoundedCornerShape(14.dp))
+                        .padding(3.dp),
+                    horizontalArrangement = Arrangement.spacedBy(3.dp)
+                ) {
+                    listOf(true to "整日调休（按周X上课）", false to "整日放假停课").forEach { (isSwap, label) ->
+                        val active = modeIsSwap == isSwap
+                        Box(
+                            modifier = Modifier
+                                .weight(1f)
+                                .height(36.dp)
+                                .clip(RoundedCornerShape(11.dp))
+                                .background(if (active) colors.accentCoral else Color.Transparent)
+                                .clickable { modeIsSwap = isSwap },
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text(
+                                text = label,
+                                fontSize = 12.5.sp,
+                                fontWeight = if (active) FontWeight.Bold else FontWeight.Medium,
+                                color = if (active) Color.White else colors.textSecondary,
+                                maxLines = 1
+                            )
+                        }
+                    }
+                }
+
+                // Grouped borderless date & note card
+                Surface(
+                    shape = RoundedCornerShape(20.dp),
+                    color = colors.cardSurface,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .border(0.8.dp, colors.subtleBorder, RoundedCornerShape(20.dp))
+                ) {
+                    Column(modifier = Modifier.fillMaxWidth()) {
+                        EditorInlineRow(
+                            label = "日期",
+                            value = dateText,
+                            onValueChange = { dateText = it },
+                            placeholder = "YYYY-MM-DD",
+                            accentColor = colors.accentCoral,
+                            boldValue = true,
+                            tabularDigits = true
+                        )
+                        HorizontalDivider(
+                            modifier = Modifier.padding(start = 16.dp),
+                            thickness = 0.6.dp,
+                            color = colors.subtleBorder.copy(alpha = 0.75f)
+                        )
+                        EditorInlineRow(
+                            label = "说明",
+                            value = note,
+                            onValueChange = { note = it },
+                            placeholder = if (modeIsSwap) "如：国庆补课（选填）" else "如：清明节放假（选填）",
+                            accentColor = colors.accentCoral
+                        )
+                    }
+                }
+
+                // Quick date shortcut pills
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    val nextSat = defaultDate.plusDays(((6 - defaultDate.dayOfWeek.value + 7) % 7).toLong())
+                    val nextSun = defaultDate.plusDays(((7 - defaultDate.dayOfWeek.value + 7) % 7).toLong())
+                    listOf(
+                        "今天" to defaultDate,
+                        "明天" to defaultDate.plusDays(1),
+                        "本周六" to nextSat,
+                        "本周日" to nextSun
+                    ).forEach { (label, d) ->
+                        val iso = d.format(TimetableEngine.ISO_DATE)
+                        val selected = dateText == iso
+                        Box(
+                            modifier = Modifier
+                                .weight(1f)
+                                .height(32.dp)
+                                .clip(RoundedCornerShape(10.dp))
+                                .background(if (selected) colors.todayHighlight else colors.cardSurface)
+                                .border(
+                                    0.8.dp,
+                                    if (selected) colors.accentCoral.copy(alpha = 0.55f) else colors.subtleBorder,
+                                    RoundedCornerShape(10.dp)
+                                )
+                                .clickable { dateText = iso },
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text(
+                                text = label,
+                                fontSize = 11.5.sp,
+                                fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+                                color = if (selected) colors.accentCoral else colors.textSecondary
+                            )
+                        }
+                    }
+                }
+
+                if (modeIsSwap) {
+                    Surface(
+                        shape = RoundedCornerShape(20.dp),
+                        color = colors.cardSurface,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .border(0.8.dp, colors.subtleBorder, RoundedCornerShape(20.dp))
+                    ) {
+                        Column(
+                            modifier = Modifier.padding(14.dp),
+                            verticalArrangement = Arrangement.spacedBy(10.dp)
+                        ) {
+                            Text(
+                                text = "当天按星期几的课表执行？",
+                                fontSize = 12.5.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                color = colors.textSecondary
+                            )
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clip(RoundedCornerShape(12.dp))
+                                    .background(colors.canvas)
+                                    .padding(3.dp),
+                                horizontalArrangement = Arrangement.spacedBy(2.dp)
+                            ) {
+                                dayLabels.forEachIndexed { idx, ch ->
+                                    val dow = idx + 1
+                                    val selected = mappedDow == dow
+                                    Box(
+                                        modifier = Modifier
+                                            .weight(1f)
+                                            .height(34.dp)
+                                            .clip(RoundedCornerShape(9.dp))
+                                            .background(if (selected) colors.accentCoral else Color.Transparent)
+                                            .clickable { mappedDow = dow },
+                                        contentAlignment = Alignment.Center
+                                    ) {
+                                        Text(
+                                            text = ch,
+                                            fontSize = 13.sp,
+                                            fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+                                            color = if (selected) Color.White else colors.textSecondary
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+
+                Button(
+                    onClick = { commitOverride() },
+                    shape = RoundedCornerShape(16.dp),
+                    colors = ButtonDefaults.buttonColors(containerColor = colors.accentCoral),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(50.dp)
+                ) {
+                    Text("确认生效", color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+                }
             }
         }
     }

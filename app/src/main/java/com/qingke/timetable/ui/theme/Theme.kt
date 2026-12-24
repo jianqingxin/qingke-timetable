@@ -117,17 +117,17 @@ private val LightExtended = QingKeExtendedColors(
 
 private val DarkExtended = QingKeExtendedColors(
     isDark = true,
-    canvas = Color(0xFF0C0C0F),        // Exact Linear obsidian dark canvas from open-ui
-    cardSurface = Color(0xFF17171B),   // Linear elevated surface
-    dockSurface = Color(0xF21B1B20),
-    subtleBorder = Color(0xFF28282E),  // Linear 1px hairline border
-    textPrimary = Color(0xFFF5F5F7),
-    textSecondary = Color(0xFFA0A4AE),
-    textMuted = Color(0xFF6B707B),
-    accentCoral = Color(0xFF7B86EA),   // Luminous Linear Indigo for obsidian dark mode
+    canvas = Color(0xFF09090C),        // Deep obsidian black for RonDesignLab / Plaud high-contrast focus
+    cardSurface = Color(0xFF141419),   // Elevated matte charcoal surface
+    dockSurface = Color(0xF418181E),
+    subtleBorder = Color(0xFF26262F),  // Crisp 1px obsidian hairline border
+    textPrimary = Color(0xFFF6F7FA),
+    textSecondary = Color(0xFFA2A7B3),
+    textMuted = Color(0xFF6B707D),
+    accentCoral = Color(0xFF818CF8),   // Luminous Indigo accent for dark canvas
     accentBlue = Color(0xFF60A5FA),
-    todayHighlight = Color(0xFF1E2036),
-    gridLine = Color(0xFF202026)
+    todayHighlight = Color(0xFF1C1E33),
+    gridLine = Color(0xFF1D1D24)
 )
 
 val LocalQingKeColors = staticCompositionLocalOf { LightExtended }
